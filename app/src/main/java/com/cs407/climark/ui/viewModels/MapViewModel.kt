@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import android.annotation.SuppressLint
+import com.cs407.climark.data.DailyData
 import kotlinx.coroutines.tasks.await
 
 
@@ -24,7 +25,13 @@ data class MapState(
 // Indicates when location or map data is being loaded
     val isLoading: Boolean = false,
 // Stores any error message encountered
-    val error: String? = null
+    val error: String? = null,
+    val isAddbutton:Boolean = false,
+    val isDeletebutton:Boolean = false,
+    val weatherDays: List<DailyData> = emptyList(),   // list the card will render
+    val weatherLoading: Boolean = false,               // show spinner while fetching
+    val showWeatherCard: Boolean = false,              // whether the card is visible
+    val selectedMarker: com.google.android.gms.maps.model.LatLng? = null
 )
 
 
@@ -70,7 +77,6 @@ class MapViewModel : ViewModel() {
                 val latlng = LatLng(lastLocationTask.latitude, lastLocationTask.longitude)
                 _uiState.value = _uiState.value.copy(
                     currentLocation = latlng,
-                    markers = listOf(latlng),
                     isLoading = false,
                     error = null
                 )
@@ -89,4 +95,23 @@ class MapViewModel : ViewModel() {
     fun updateLocationPermission(granted: Boolean) {
         _uiState.value = _uiState.value.copy(locationPermissionGranted = granted)
     }
+    fun enterAddMode () {
+        _uiState.value = _uiState.value.copy(isAddbutton = true)
+
+    }
+    fun exitModes(){
+        _uiState.value = _uiState.value.copy(isAddbutton = false, isDeletebutton = false)
+    }
+    fun placeMarker(latLng: LatLng){
+        val newList = _uiState.value.markers + latLng
+        _uiState.value = _uiState.value.copy(markers = newList)
+    }
+    fun enterDeleteMode(){
+        _uiState.value = _uiState.value.copy(isDeletebutton = true)
+    }
+    fun deleteMarker (latLng: LatLng){
+        val newList = _uiState.value.markers - latLng
+        _uiState.value = _uiState.value.copy(markers = newList)
+    }
+
 }

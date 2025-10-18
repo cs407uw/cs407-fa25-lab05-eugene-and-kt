@@ -2,6 +2,7 @@ package com.cs407.climark.ui.screens
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -13,15 +14,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.modifier.modifierLocalMapOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -37,6 +42,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.maps.android.compose.MarkerComposable
 import kotlinx.coroutines.launch
+
 
 
 @Composable
@@ -86,7 +92,17 @@ fun MapScreen(
     Box {
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
-            cameraPositionState = cameraPositionState
+            cameraPositionState = cameraPositionState,
+            onMapClick = {latlng ->
+                if (uiState.isAddbutton) {
+                    viewModel.placeMarker(latlng)
+                    viewModel.exitModes()
+                    return@GoogleMap
+                } else if (uiState.isDeletebutton) {
+                    viewModel.exitModes()
+
+                }
+            }
         ) {
             uiState.currentLocation?.let { loc ->
                 MarkerComposable(state = MarkerState(position = loc)) {
@@ -98,6 +114,63 @@ fun MapScreen(
                     )
                 }
             }
+            for (m in uiState.markers) {
+                Marker(
+                    state = MarkerState(position = m),
+                    title = "Marker",
+                    onClick = {
+                        if (uiState.isDeletebutton){
+                            viewModel.deleteMarker(m)
+                            viewModel.exitModes()
+                            true
+                        } else
+                            false
+                    }
+                )
+            }
+        }
+        FloatingActionButton(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 10.dp, bottom = 180.dp)
+                .size(60.dp),
+            onClick = {
+                viewModel.enterDeleteMode()
+                Toast.makeText(
+                    context,
+                    "Delete mode: tap a marker to remove, or tap map to cancel",
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            containerColor = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Delete,
+                contentDescription = "Delete Marker",
+                modifier = Modifier.size(36.dp)
+            )
+        }
+        FloatingActionButton(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 10.dp, bottom = 260.dp)
+                .size(60.dp),
+            onClick = {
+                viewModel.enterAddMode()
+                Toast.makeText(
+                    context,
+                    "Tap Anywhere on The Map to Add a Marker",
+                    Toast.LENGTH_SHORT).show()
+            },
+            containerColor = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Add,
+                contentDescription = "Add Marker",
+                modifier = Modifier.size(36.dp)
+            )
         }
 
         FloatingActionButton(
