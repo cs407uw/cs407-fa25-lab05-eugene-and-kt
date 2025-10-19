@@ -1,5 +1,6 @@
 package com.cs407.climark.data
 
+import com.google.gson.annotations.SerializedName
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
@@ -16,8 +17,9 @@ data class DailyData(
     val time: List<String>,
     val temperature_2m_max: List<Double>,
     val temperature_2m_min: List<Double>,
-    val precipitationChance: List<Int>,
-    val weatherCode: List<Int>
+    @SerializedName("precipitation_probability_mean")
+    val precipitation_probability_mean: List<Int>,
+    val weathercode: List<Int>
 
     // TODO: add more fields if needed (refer to Open Meteo docs)
 )
@@ -27,14 +29,14 @@ interface WeatherApiService {
     suspend fun getWeatherData(
         @Query("latitude") latitude: Double,
         @Query("longitude") longitude: Double,
-        @Query("daily") daily: String = "temperature_2m_max", // TODO: add more query params
+        @Query("daily") daily: String = "temperature_2m_max,temperature_2m_min,precipitation_probability_mean,weathercode",
         @Query("timezone") timezone: String = "auto",
         @Query("past_days") pastDays: Int = 2,
         @Query("forecast_days") forecastDays: Int = 3
     ): WeatherApiResponse
 }
 
-// --- Retrofit instance (singleton) ---
+
 object RetrofitInstance {
     private const val BASE_URL = "https://api.open-meteo.com/"
 

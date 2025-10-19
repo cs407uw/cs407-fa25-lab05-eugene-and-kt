@@ -42,8 +42,19 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.maps.android.compose.MarkerComposable
 import kotlinx.coroutines.launch
-
-
+import com.google.maps.android.compose.MapProperties
+import com.google.maps.android.compose.MapUiSettings
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.cs407.climark.ui.components.WeatherInfoCard
 
 @Composable
 fun MapScreen(
@@ -89,44 +100,91 @@ fun MapScreen(
     // Display the Google Map on screen
     val scope = rememberCoroutineScope()
 
-    Box {
+    Box (modifier = Modifier.fillMaxSize()){
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,
-            onMapClick = {latlng ->
+            properties = MapProperties(
+                isMyLocationEnabled = uiState.locationPermissionGranted
+            ),
+            uiSettings = MapUiSettings(
+                myLocationButtonEnabled = false
+            ),
+            onMapClick = { latlng ->
                 if (uiState.isAddbutton) {
                     viewModel.placeMarker(latlng)
                     viewModel.exitModes()
                     return@GoogleMap
                 } else if (uiState.isDeletebutton) {
                     viewModel.exitModes()
-
+                    return@GoogleMap
                 }
+                viewModel.dismissWeatherCard()
             }
         ) {
-            uiState.currentLocation?.let { loc ->
-                MarkerComposable(state = MarkerState(position = loc)) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape)
-                            .border(3.dp, MaterialTheme.colorScheme.onPrimary, CircleShape)
-                    )
-                }
-            }
             for (m in uiState.markers) {
                 Marker(
                     state = MarkerState(position = m),
-                    title = "Marker",
+                    title = "Marker at ${m.latitude}, ${m.longitude}",
                     onClick = {
-                        if (uiState.isDeletebutton){
+                        if (uiState.isDeletebutton) {
                             viewModel.deleteMarker(m)
                             viewModel.exitModes()
                             true
-                        } else
+                        } else {
+                            viewModel.fetchWeatherFor(m)
+                            scope.launch {
+                                cameraPositionState.animate(
+                                    CameraUpdateFactory.newLatLngZoom(m, 15f)
+                                )
+                            }
                             false
+                        }
                     }
                 )
+            }
+        }
+        if (uiState.showWeatherCard) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                Card(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(
+                            start = 12.dp,
+                            bottom = 96.dp,
+                            end = 24.dp
+                        )
+                        .fillMaxWidth(0.82f)
+                        .widthIn(max = 360.dp)
+                        .navigationBarsPadding()
+                        .padding( bottom = 8.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    if (uiState.weatherLoading) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator()
+                            Spacer(Modifier.size(12.dp))
+                            Text("Loading weather…")
+                        }
+                    } else {
+                        WeatherInfoCard(
+                            days = uiState.weatherDays,
+                            coords = uiState.selectedMarker,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                        )
+                    }
+                }
             }
         }
         FloatingActionButton(
@@ -135,6 +193,7 @@ fun MapScreen(
                 .padding(end = 10.dp, bottom = 180.dp)
                 .size(60.dp),
             onClick = {
+                viewModel.dismissWeatherCard()
                 viewModel.enterDeleteMode()
                 Toast.makeText(
                     context,
@@ -157,6 +216,7 @@ fun MapScreen(
                 .padding(end = 10.dp, bottom = 260.dp)
                 .size(60.dp),
             onClick = {
+                viewModel.dismissWeatherCard()
                 viewModel.enterAddMode()
                 Toast.makeText(
                     context,
@@ -179,6 +239,7 @@ fun MapScreen(
                 .padding(end = 10.dp, bottom = 100.dp)
                 .size(60.dp),
             onClick = {
+                viewModel.dismissWeatherCard()
                 uiState.currentLocation?.let { location ->
                     scope.launch {
                         cameraPositionState.animate(
@@ -204,25 +265,23 @@ private fun LocationPermissionHelper(
     onResult: (granted: Boolean) -> Unit
 ) {
     val context = LocalContext.current
+
     val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { results ->
-        val fine = results[Manifest.permission.ACCESS_FINE_LOCATION] == true
-        val coarse = results[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        onResult(fine || coarse)
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        onResult(granted)
     }
+
     LaunchedEffect(Unit) {
         val fineGranted = ContextCompat.checkSelfPermission(
             context, Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
-        val coarseGranted = ContextCompat.checkSelfPermission(
-            context, Manifest.permission.ACCESS_COARSE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-        if (fineGranted || coarseGranted) onResult(true)
-        else launcher.launch(arrayOf(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION
-        ))
+
+        if (fineGranted) {
+            onResult(true)
+        } else {
+            launcher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
     }
 }
 

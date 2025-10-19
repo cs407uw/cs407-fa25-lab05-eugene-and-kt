@@ -12,6 +12,10 @@ import kotlinx.coroutines.launch
 import android.annotation.SuppressLint
 import com.cs407.climark.data.DailyData
 import kotlinx.coroutines.tasks.await
+import com.cs407.climark.ui.components.DailyWeather
+import com.cs407.climark.data.RetrofitInstance
+import com.cs407.climark.ui.components.toDailyWeatherList
+import kotlinx.coroutines.launch
 
 
 
@@ -26,10 +30,16 @@ data class MapState(
     val isLoading: Boolean = false,
 // Stores any error message encountered
     val error: String? = null,
+
+    // check adding and deleting markers
     val isAddbutton:Boolean = false,
     val isDeletebutton:Boolean = false,
-    val weatherDays: List<DailyData> = emptyList(),   // list the card will render
+
+
+    // weather card
+    val weatherDays: List<DailyWeather> = emptyList(),   // list the card will render
     val weatherLoading: Boolean = false,               // show spinner while fetching
+    val weatherError: String? = null,
     val showWeatherCard: Boolean = false,              // whether the card is visible
     val selectedMarker: com.google.android.gms.maps.model.LatLng? = null
 )
@@ -114,4 +124,40 @@ class MapViewModel : ViewModel() {
         _uiState.value = _uiState.value.copy(markers = newList)
     }
 
+    fun fetchWeatherFor(marker: LatLng) {
+        _uiState.value = _uiState.value.copy(
+            selectedMarker = marker,
+            showWeatherCard = true,   // show immediately per 3.4
+            weatherLoading = true,
+            weatherError = null
+        )
+        viewModelScope.launch {
+            try {
+                val resp = RetrofitInstance.weatherApi.getWeatherData(
+                    latitude = marker.latitude,
+                    longitude = marker.longitude
+                )
+                val days = resp.daily.toDailyWeatherList(locationName = "")
+                _uiState.value = _uiState.value.copy(
+                    weatherDays = days,
+                    weatherLoading = false,
+                    weatherError = null
+                )
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    weatherDays = emptyList(),
+                    weatherLoading = false,
+                    weatherError = e.message ?: "Failed to load weather."
+                )
+            }
+        }
+    }
+
+    fun dismissWeatherCard() {
+        _uiState.value = _uiState.value.copy(
+            showWeatherCard = false,
+            selectedMarker = null,
+            weatherError = null
+        )
+    }
 }
