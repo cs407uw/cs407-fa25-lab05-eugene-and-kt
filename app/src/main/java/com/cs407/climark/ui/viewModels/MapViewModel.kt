@@ -37,10 +37,10 @@ data class MapState(
 
 
     // weather card
-    val weatherDays: List<DailyWeather> = emptyList(),   // list the card will render
-    val weatherLoading: Boolean = false,               // show spinner while fetching
+    val weatherDays: List<DailyWeather> = emptyList(),
+    val weatherLoading: Boolean = false,
     val weatherError: String? = null,
-    val showWeatherCard: Boolean = false,              // whether the card is visible
+    val showWeatherCard: Boolean = false,
     val selectedMarker: com.google.android.gms.maps.model.LatLng? = null
 )
 

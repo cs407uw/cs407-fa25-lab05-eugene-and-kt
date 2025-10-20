@@ -266,6 +266,7 @@ private fun LocationPermissionHelper(
 ) {
     val context = LocalContext.current
 
+    // requests Access find location
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->

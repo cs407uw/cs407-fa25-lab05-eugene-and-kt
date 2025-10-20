@@ -108,8 +108,24 @@ private fun DayChip(
         )
 
         Spacer(Modifier.height(2.dp))
-        Text("$precip%", fontSize = 11.sp, color = sub, textAlign = TextAlign.Center, maxLines = 1)
-        Text("${max.toInt()}°", fontSize = 15.sp, color = fg, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        Text("${min.toInt()}°", fontSize = 11.sp, color = fg, textAlign = TextAlign.Center, maxLines = 1)
+        Text(
+            "$precip%",
+            fontSize = 11.sp,
+            color = sub,
+            textAlign = TextAlign.Center,
+            maxLines = 1)
+        Text(
+            "${max.toInt()}°",
+            fontSize = 15.sp,
+            color = fg,
+            textAlign = TextAlign.Center,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1)
+        Text(
+            "${min.toInt()}°",
+            fontSize = 11.sp,
+            color = fg,
+            textAlign = TextAlign.Center,
+            maxLines = 1)
     }
 }
